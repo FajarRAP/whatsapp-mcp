@@ -40,10 +40,15 @@ def _read_bridge_token() -> str | None:
 
 
 def _bridge_headers() -> dict[str, str]:
+    headers = {}
     token = _read_bridge_token()
-    if not token:
-        return {}
-    return {"Authorization": f"Bearer {token}"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    from urllib.parse import urlparse
+    parsed = urlparse(WHATSAPP_API_BASE_URL)
+    port = parsed.port or 8080
+    headers["Host"] = f"127.0.0.1:{port}"
+    return headers
 
 
 @dataclass

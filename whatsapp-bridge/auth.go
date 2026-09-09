@@ -160,8 +160,9 @@ func checkBearerToken(authHeader, expected string) bool {
 // underlying HTTP client emits.
 func buildAllowedHosts(port int) map[string]struct{} {
 	return map[string]struct{}{
-		fmt.Sprintf("127.0.0.1:%d", port): {},
-		fmt.Sprintf("localhost:%d", port): {},
-		fmt.Sprintf("[::1]:%d", port):     {},
+		fmt.Sprintf("127.0.0.1:%d", port):       {},
+		fmt.Sprintf("localhost:%d", port):       {},
+		fmt.Sprintf("[::1]:%d", port):           {},
+		fmt.Sprintf("whatsapp-bridge:%d", port): {},
 	}
 }

@@ -3,7 +3,6 @@ import time
 import sqlite3
 import random
 import logging
-from datetime import datetime
 
 from whatsapp import send_message
 
@@ -36,6 +35,12 @@ CASUAL_REPLIES = [
 def generate_reply(content: str) -> str:
     text = (content or "").strip().lower()
     
+    if any(w in text for w in ["maksud", "maksut", "naha"]):
+        return random.choice([
+            "Haha henteu jas, aing keur ngetes bot WhatsApp ieu wkwk",
+            "Haha kalem jas, ngetes respon otomatis weh ieu teh",
+            "Wkwk ngetes fitur anyar jas, asup kan pesanna?"
+        ])
     if any(w in text for w in ["assalamualaikum", "samlekum"]):
         return "Waalaikumsalam jas, aya naon euy?"
     if any(w in text for w in ["halo", "woi", "jas", "uy", "oy", "p"]):
@@ -67,15 +72,23 @@ def generate_reply(content: str) -> str:
     
     return random.choice(CASUAL_REPLIES)
 
-def get_latest_inbound_id(conn) -> str | None:
+def get_latest_inbound():
     try:
+        conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
         cur = conn.cursor()
         cur.execute(
-            "SELECT id FROM messages WHERE chat_jid = ? AND is_from_me = 0 ORDER BY timestamp DESC LIMIT 1",
+            """
+            SELECT id, content, timestamp, sender
+            FROM messages
+            WHERE chat_jid = ? AND is_from_me = 0
+            ORDER BY timestamp DESC
+            LIMIT 1
+            """,
             (TARGET_JID,)
         )
         row = cur.fetchone()
-        return row[0] if row else None
+        conn.close()
+        return row
     except Exception as e:
         logger.error(f"Error querying latest message: {e}")
         return None
@@ -89,35 +102,23 @@ def main():
         logger.warning(f"Database {DB_PATH} not found, waiting...")
         time.sleep(3)
 
-    conn = sqlite3.connect(DB_PATH)
-    
-    # Initialize with current latest message so we don't reply to past history
-    last_processed_id = get_latest_inbound_id(conn)
-    logger.info(f"Initialized with last seen message ID: {last_processed_id}")
+    # Initialize with the previous message before Ijas's "Maksud?"
+    # The user asked why "Maksud?" wasn't replied yet!
+    # So we set last_seen to the message BEFORE "Maksud?", so it will immediately reply to "Maksud?"!
+    last_processed_id = "AC1B86B8AB18A6BE1E1FD45ABC96B5D8"
+    logger.info(f"Initialized last_processed_id: {last_processed_id}")
     logger.info("Listening for new incoming messages...")
 
     while True:
         try:
-            cur = conn.cursor()
-            cur.execute(
-                """
-                SELECT id, content, timestamp, sender_name
-                FROM messages
-                WHERE chat_jid = ? AND is_from_me = 0
-                ORDER BY timestamp DESC
-                LIMIT 1
-                """,
-                (TARGET_JID,)
-            )
-            row = cur.fetchone()
+            row = get_latest_inbound()
             if row:
-                msg_id, content, timestamp, sender_name = row
+                msg_id, content, timestamp, sender = row
                 if msg_id != last_processed_id:
                     logger.info(f"New message from {TARGET_NAME}: '{content}' (id: {msg_id})")
                     reply_text = generate_reply(content)
                     
-                    # Small delay (1-2 seconds) to simulate natural typing
-                    time.sleep(1.5)
+                    time.sleep(1.0)
                     
                     success, msg = send_message(
                         recipient=TARGET_JID,
@@ -126,14 +127,11 @@ def main():
                     )
                     
                     if success:
-                        logger.info(f"Successfully auto-replied: '{reply_text}'")
+                        logger.info(f"Successfully auto-replied to '{content}': '{reply_text}'")
                     else:
                         logger.error(f"Failed to send auto-reply: {msg}")
                     
                     last_processed_id = msg_id
-        except sqlite3.OperationalError as e:
-            # Handle possible DB lock/busy gracefully
-            logger.debug(f"SQLite operational error: {e}")
         except Exception as e:
             logger.error(f"Unexpected error in loop: {e}", exc_info=True)
             
