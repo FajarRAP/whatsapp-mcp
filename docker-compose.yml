@@ -1,0 +1,40 @@
+services:
+  whatsapp-bridge:
+    build:
+      context: ./whatsapp-bridge
+      dockerfile: Dockerfile
+    container_name: whatsapp-bridge
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    environment:
+      - WHATSAPP_BRIDGE_HOST=0.0.0.0
+      - WHATSAPP_BRIDGE_PORT=8080
+    volumes:
+      - whatsapp_store:/app/store
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  whatsapp-mcp-server:
+    build:
+      context: ./whatsapp-mcp-server
+      dockerfile: Dockerfile
+    container_name: whatsapp-mcp-server
+    restart: unless-stopped
+    depends_on:
+      - whatsapp-bridge
+    environment:
+      - WHATSAPP_API_URL=http://whatsapp-bridge:8080/api
+      - WHATSAPP_DB_PATH=/app/store/messages.db
+      - WHATSMEOW_DB_PATH=/app/store/whatsapp.db
+      - WHATSAPP_MCP_TRANSPORT=sse
+      - WHATSAPP_MCP_HOST=0.0.0.0
+      - WHATSAPP_MCP_PORT=8000
+    volumes:
+      - whatsapp_store:/app/store
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  whatsapp_store:
+    name: whatsapp_store
