@@ -82,6 +82,58 @@ A Model Context Protocol (MCP) server for WhatsApp, enabling Claude to read and 
 
 4. **Restart Claude Desktop**
 
+### Docker Quick Start (Recommended for Windows & Container Users)
+
+Running with Docker Compose packages both the Go bridge and Python MCP server with pre-configured SQLite CGO and FFmpeg dependencies.
+
+1. **Build the containers**:
+
+   ```bash
+   docker compose build
+   ```
+
+2. **Start the bridge interactively to pair with WhatsApp**:
+
+   ```bash
+   docker compose up whatsapp-bridge
+   ```
+
+   Scan the printed QR code using WhatsApp on your phone (**Settings > Linked Devices > Link a Device**). Once paired, press `Ctrl+C`.
+
+3. **Start the entire stack in the background**:
+
+   ```bash
+   docker compose up -d
+   ```
+
+   Your session credentials and message history are automatically persisted in the `whatsapp_store` Docker volume.
+
+4. **Configure your AI client**:
+
+   - **Google Antigravity**: Add to `~/.gemini/config/mcp_config.json`:
+     ```json
+     {
+       "mcpServers": {
+         "whatsapp": {
+           "serverUrl": "http://127.0.0.1:8000/sse"
+         }
+       }
+     }
+     ```
+
+   - **Cursor IDE**: Add to `~/.cursor/mcp.json`:
+     ```json
+     {
+       "mcp": {
+         "servers": {
+           "whatsapp": {
+             "serverUrl": "http://127.0.0.1:8000/sse"
+           }
+         }
+       }
+     }
+     ```
+
 ### Updating
 
 Pull the latest changes, then refresh whichever components moved:
