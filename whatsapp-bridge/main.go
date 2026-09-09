@@ -2666,8 +2666,12 @@ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, port 
 	handler := newRESTMux(client, messageStore, port, token, allowedMediaRoots)
 
 	// Start the server with proper timeouts. Bind to loopback so the bridge is
-	// not reachable from the LAN; MCP clients talk to it over localhost.
-	serverAddr := fmt.Sprintf("127.0.0.1:%d", port)
+	// not reachable from the LAN by default; configurable via WHATSAPP_BRIDGE_HOST.
+	host := "127.0.0.1"
+	if h := os.Getenv("WHATSAPP_BRIDGE_HOST"); h != "" {
+		host = h
+	}
+	serverAddr := fmt.Sprintf("%s:%d", host, port)
 	fmt.Printf("Starting REST API server on %s...\n", serverAddr)
 
 	// Create server with timeouts for stability
