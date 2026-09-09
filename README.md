@@ -115,7 +115,17 @@ Running with Docker Compose packages both the Go bridge and Python MCP server wi
      {
        "mcpServers": {
          "whatsapp": {
-           "serverUrl": "http://127.0.0.1:8000/sse"
+           "command": "docker",
+           "args": [
+             "exec",
+             "-i",
+             "-e",
+             "WHATSAPP_MCP_TRANSPORT=stdio",
+             "whatsapp-mcp-server",
+             "uv",
+             "run",
+             "main.py"
+           ]
          }
        }
      }
